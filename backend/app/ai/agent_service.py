@@ -393,9 +393,13 @@ async def _optional_llm_refine(
         "Include a brief reminder when giving health guidance that this does not replace an in-person or video doctor consultation. "
         f"Respond in {preferred_language}."
     )
+    history_section = ""
+    if history_text:
+        history_section = f"RECENT_HISTORY:\n{history_text}\n"
+
     user_prompt = (
         f"TOOL_CONTEXT: {tool_context}\n"
-        f"{f'RECENT_HISTORY:\n{history_text}\n' if history_text else ''}"
+        f"{history_section}"
         f"PATIENT_QUESTION: {user_message}"
     )
 
