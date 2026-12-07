@@ -27,11 +27,7 @@ async def lifespan(_app: FastAPI):
         await conn.run_sync(Base.metadata.create_all)
     await migrate_doctor_registration_columns(engine)
 
-    from app.database.seed import seed_data
-    try:
-        await seed_data()
-    except Exception as e:
-        print(f"Seed notice: {e}")
+    # Demo data is not seeded automatically in production.
 
     stop_event = asyncio.Event()
     scheduler_task = None

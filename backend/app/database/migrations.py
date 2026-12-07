@@ -41,7 +41,7 @@ def _add_medical_record_columns(connection: Connection) -> None:
         "report_date": "VARCHAR(20)",
         "notes": "TEXT",
         "original_filename": "VARCHAR(255)",
-        "updated_at": "DATETIME",
+        "updated_at": "TIMESTAMP",
     }
 
     for name, column_type in new_columns.items():
@@ -73,10 +73,10 @@ def _add_notification_columns(connection: Connection) -> None:
         "provider_name": "VARCHAR(50)",
         "provider_message_id": "VARCHAR(150)",
         "attempt_count": "INTEGER NOT NULL DEFAULT 0",
-        "next_retry_at": "DATETIME",
+        "next_retry_at": "TIMESTAMP",
         "error_message": "TEXT",
-        "sent_at": "DATETIME",
-        "failed_at": "DATETIME",
+        "sent_at": "TIMESTAMP",
+        "failed_at": "TIMESTAMP",
     }
 
     for name, column_type in new_columns.items():

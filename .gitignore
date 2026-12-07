@@ -7,3 +7,5 @@ node_modules/
 frontend/dist/
 backend/uploads/
 *.db
+.neon
+.env.local
