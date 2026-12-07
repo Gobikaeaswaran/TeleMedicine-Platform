@@ -148,6 +148,8 @@ async def create_prescription(
     appointment = result.scalars().first()
     if not appointment:
         raise HTTPException(status_code=404, detail="Appointment not found")
+    if appointment.doctor.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the doctor assigned to this appointment can issue its prescription.")
 
     rx_id = str(uuid.uuid4())
     pdf_url = generate_prescription_pdf(

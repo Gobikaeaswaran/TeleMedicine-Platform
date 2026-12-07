@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import {
   fetchAdminCmchisCards,
@@ -452,12 +452,15 @@ const AdminExactDashboard = ({ onLogout }) => {
 
   // Search / Filter / Modal States
   const [doctorSearch, setDoctorSearch] = useState('');
+  const doctorSearchInputRef = useRef(null);
   const [doctorStatusFilter, setDoctorStatusFilter] = useState('All');
   const [selectedDoctorDetail, setSelectedDoctorDetail] = useState(null);
 
   const [patientSearch, setPatientSearch] = useState('');
   const [patientStatusFilter, setPatientStatusFilter] = useState('All');
   const [selectedPatientDetail, setSelectedPatientDetail] = useState(null);
+  const [editingUser, setEditingUser] = useState(null);
+  const [userEditForm, setUserEditForm] = useState({ name: '', email: '', role: 'Patient' });
   const [showAddPatientModal, setShowAddPatientModal] = useState(false);
   const [newPatientForm, setNewPatientForm] = useState({
     name: '',
@@ -521,6 +524,9 @@ const AdminExactDashboard = ({ onLogout }) => {
     { id: 'PKG-04', name: 'Thyroid Profile', icon: 'shield', tests: 8, price: 499, originalPrice: 900, category: 'Hormonal', bookings: 128, status: 'Inactive' },
     { id: 'PKG-05', name: 'Women\'s Health', icon: 'star', tests: 36, price: 1299, originalPrice: 2100, category: 'Wellness', bookings: 97, status: 'Active' },
   ]);
+  const [showPackageEditor, setShowPackageEditor] = useState(false);
+  const [editingPackageId, setEditingPackageId] = useState(null);
+  const [packageForm, setPackageForm] = useState({ name: '', category: 'Wellness', tests: 1, price: '', originalPrice: '' });
 
   // Doctor Performance State
   const [doctorPerformance] = useState([
@@ -755,6 +761,36 @@ const AdminExactDashboard = ({ onLogout }) => {
     ));
   };
 
+  const openUserEditor = (user) => {
+    setEditingUser(user);
+    setUserEditForm({ name: user.name, email: user.email, role: user.role });
+  };
+
+  const handleSaveUser = (event) => {
+    event.preventDefault();
+    if (!editingUser) return;
+    const roleClasses = { Admin: 'bg-teal-100 text-teal-800', Doctor: 'bg-sky-100 text-sky-800', Patient: 'bg-slate-100 text-slate-700', Finance: 'bg-purple-100 text-purple-800' };
+    setUsersList((items) => items.map((item) => item.id === editingUser.id ? {
+      ...item, ...userEditForm, initials: userEditForm.name.trim().split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase(), roleClass: roleClasses[userEditForm.role] || roleClasses.Patient,
+    } : item));
+    setEditingUser(null);
+  };
+
+  const openPackageEditor = (pkg = null) => {
+    setEditingPackageId(pkg?.id || null);
+    setPackageForm(pkg ? { name: pkg.name, category: pkg.category, tests: pkg.tests, price: String(pkg.price), originalPrice: String(pkg.originalPrice) } : { name: '', category: 'Wellness', tests: 1, price: '', originalPrice: '' });
+    setShowPackageEditor(true);
+  };
+
+  const handleSavePackage = (event) => {
+    event.preventDefault();
+    const updated = { name: packageForm.name.trim(), category: packageForm.category.trim(), tests: Number(packageForm.tests), price: Number(packageForm.price), originalPrice: Number(packageForm.originalPrice) };
+    if (!updated.name || !updated.price || !updated.originalPrice) return;
+    if (editingPackageId) setHealthPackages((items) => items.map((pkg) => pkg.id === editingPackageId ? { ...pkg, ...updated } : pkg));
+    else setHealthPackages((items) => [...items, { id: `PKG-${Date.now()}`, icon: 'activity', bookings: 0, status: 'Active', ...updated }]);
+    setShowPackageEditor(false);
+  };
+
   const pendingCmchisCount = cmchisCards.filter((c) => c.verification_status === 'pending').length;
 
   const navItems = [
@@ -812,11 +848,11 @@ const AdminExactDashboard = ({ onLogout }) => {
           </div>
 
           <div className="flex items-center space-x-4">
-            <button className="p-2 rounded-lg hover:bg-slate-100 transition-colors">
+            <button aria-label="Search doctors" title="Search doctors" onClick={() => { setActiveNav('Doctors'); window.setTimeout(() => doctorSearchInputRef.current?.focus(), 0); }} className="p-2 rounded-lg hover:bg-slate-100 transition-colors">
               <Search className="w-4 h-4 text-slate-400" />
             </button>
             <div className="relative">
-              <button className="p-2 rounded-lg hover:bg-slate-100 transition-colors">
+              <button aria-label="Open support alerts" title="Open support alerts" onClick={() => setActiveNav('Complaints & Support')} className="p-2 rounded-lg hover:bg-slate-100 transition-colors">
                 <Bell className="w-4 h-4 text-slate-400" />
               </button>
               <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-red-500"></span>
@@ -1355,6 +1391,7 @@ const AdminExactDashboard = ({ onLogout }) => {
                       <div className="relative">
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
                         <input
+                          ref={doctorSearchInputRef}
                           type="text"
                           value={doctorSearch}
                           onChange={(e) => setDoctorSearch(e.target.value)}
@@ -1932,7 +1969,7 @@ const AdminExactDashboard = ({ onLogout }) => {
                           'bg-emerald-100 text-emerald-800'
                         }`}>{c.status}</span>
                         {c.status !== 'Resolved' && (
-                          <button className="px-3 py-1 bg-teal-600 text-white rounded-lg text-xs font-bold">Resolve</button>
+                          <button onClick={() => { setComplaints((items) => items.map((item) => item.id === c.id ? { ...item, status: 'Resolved' } : item)); setAuditEvents((items) => [{ text: `Support ticket ${c.id} resolved`, time: 'Just now', role: 'Admin' }, ...items]); }} className="px-3 py-1 bg-teal-600 text-white rounded-lg text-xs font-bold">Resolve</button>
                         )}
                       </div>
                     </div>
@@ -2014,7 +2051,7 @@ const AdminExactDashboard = ({ onLogout }) => {
                             </td>
                             <td className="py-3 text-slate-400">{u.date}</td>
                             <td className="py-3 text-right space-x-1.5">
-                              <button className="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Edit</button>
+                              <button onClick={() => openUserEditor(u)} className="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Edit</button>
                               <button onClick={() => handleToggleUserStatus(u.id)} className={`px-2 py-1 rounded-lg text-[10px] font-bold ${u.status === 'Active' ? 'bg-red-50 text-red-700 hover:bg-red-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}>
                                 {u.status === 'Active' ? 'Suspend' : 'Reactivate'}
                               </button>
@@ -2042,7 +2079,7 @@ const AdminExactDashboard = ({ onLogout }) => {
                     <p className="text-xs text-slate-500 mt-0.5">Manage diagnostic & wellness packages with ₹ pricing</p>
                   </div>
                   <div className="flex items-center space-x-2">
-                    <button className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold">+ Add Package</button>
+                    <button onClick={() => openPackageEditor()} className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold">+ Add Package</button>
                     <button onClick={() => setActiveNav('Dashboard')} className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold">← Back</button>
                   </div>
                 </div>
@@ -2091,7 +2128,7 @@ const AdminExactDashboard = ({ onLogout }) => {
                           >
                             <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${pkg.status === 'Active' ? 'translate-x-4' : 'translate-x-1'}`} />
                           </button>
-                          <button className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600">
+                          <button aria-label={`Edit ${pkg.name}`} onClick={() => openPackageEditor(pkg)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600">
                             <Edit className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -2791,6 +2828,30 @@ const AdminExactDashboard = ({ onLogout }) => {
                 Confirm Rejection
               </button>
             </div>
+          </form>
+        </div>
+      )}
+
+      {editingUser && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditingUser(null); }}>
+          <form onSubmit={handleSaveUser} className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between"><h3 className="text-base font-bold text-slate-900">Edit user</h3><button type="button" aria-label="Close edit user" onClick={() => setEditingUser(null)} className="rounded-lg p-1 hover:bg-slate-100"><X className="h-4 w-4" /></button></div>
+            <label className="block text-xs font-semibold text-slate-600">Name<input required value={userEditForm.name} onChange={(event) => setUserEditForm((form) => ({ ...form, name: event.target.value }))} className="mt-1 w-full rounded-xl border border-slate-200 p-2.5" /></label>
+            <label className="block text-xs font-semibold text-slate-600">Email<input required type="email" value={userEditForm.email} onChange={(event) => setUserEditForm((form) => ({ ...form, email: event.target.value }))} className="mt-1 w-full rounded-xl border border-slate-200 p-2.5" /></label>
+            <label className="block text-xs font-semibold text-slate-600">Role<select value={userEditForm.role} onChange={(event) => setUserEditForm((form) => ({ ...form, role: event.target.value }))} className="mt-1 w-full rounded-xl border border-slate-200 p-2.5"><option>Admin</option><option>Doctor</option><option>Patient</option><option>Finance</option></select></label>
+            <div className="flex justify-end gap-2"><button type="button" onClick={() => setEditingUser(null)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold">Cancel</button><button type="submit" className="rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white">Save changes</button></div>
+          </form>
+        </div>
+      )}
+
+      {showPackageEditor && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowPackageEditor(false); }}>
+          <form onSubmit={handleSavePackage} className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between"><h3 className="text-base font-bold text-slate-900">{editingPackageId ? 'Edit health package' : 'Add health package'}</h3><button type="button" aria-label="Close package editor" onClick={() => setShowPackageEditor(false)} className="rounded-lg p-1 hover:bg-slate-100"><X className="h-4 w-4" /></button></div>
+            <label className="block text-xs font-semibold text-slate-600">Package name<input required value={packageForm.name} onChange={(event) => setPackageForm((form) => ({ ...form, name: event.target.value }))} className="mt-1 w-full rounded-xl border border-slate-200 p-2.5" /></label>
+            <label className="block text-xs font-semibold text-slate-600">Category<input required value={packageForm.category} onChange={(event) => setPackageForm((form) => ({ ...form, category: event.target.value }))} className="mt-1 w-full rounded-xl border border-slate-200 p-2.5" /></label>
+            <div className="grid grid-cols-3 gap-3"><label className="text-xs font-semibold text-slate-600">Tests<input required min="1" type="number" value={packageForm.tests} onChange={(event) => setPackageForm((form) => ({ ...form, tests: event.target.value }))} className="mt-1 w-full rounded-xl border border-slate-200 p-2.5" /></label><label className="text-xs font-semibold text-slate-600">Price<input required min="1" type="number" value={packageForm.price} onChange={(event) => setPackageForm((form) => ({ ...form, price: event.target.value }))} className="mt-1 w-full rounded-xl border border-slate-200 p-2.5" /></label><label className="text-xs font-semibold text-slate-600">Original<input required min="1" type="number" value={packageForm.originalPrice} onChange={(event) => setPackageForm((form) => ({ ...form, originalPrice: event.target.value }))} className="mt-1 w-full rounded-xl border border-slate-200 p-2.5" /></label></div>
+            <div className="flex justify-end gap-2"><button type="button" onClick={() => setShowPackageEditor(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold">Cancel</button><button type="submit" className="rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white">Save package</button></div>
           </form>
         </div>
       )}

@@ -44,7 +44,7 @@ const TopHeader = ({ portalTitle = "TelemediCare", subtitle = "", roleLabel = "P
 
       {/* Right Controls: Search, Notifications, Language, Profile */}
       <div className="flex items-center space-x-4">
-        <button className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+        <button onClick={() => navigate('/patient/find-doctors')} aria-label="Find doctors" title="Find doctors" className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
           <Search className="w-5 h-5" />
         </button>
         <NotificationBell />

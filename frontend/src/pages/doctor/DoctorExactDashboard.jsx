@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Calendar, Video, Clock, CheckCircle2, IndianRupee, Plus, 
   FileText, Send, User, ChevronRight, AlertCircle, Edit,
@@ -246,6 +247,7 @@ const AvailabilityTab = ({ onBack }) => {
 /* ─────────────────────────────────────────────────────────────── */
 
 const DoctorExactDashboard = ({ onLogout }) => {
+  const navigate = useNavigate();
   const { token, user } = useAuth();
   const [activeNav, setActiveNav] = useState('Dashboard');
   
@@ -256,7 +258,7 @@ const DoctorExactDashboard = ({ onLogout }) => {
   const [rxNotes, setRxNotes] = useState('');
   const [rxSent, setRxSent] = useState(false);
   const [showRxModal, setShowRxModal] = useState(false);
-  const [activeVideoCall, setActiveVideoCall] = useState(null); // When patient video call is joined
+  const [payoutDownloadNotice, setPayoutDownloadNotice] = useState('');
   const [activePatientChat, setActivePatientChat] = useState('Sarah Johnson');
   const [chatMessage, setChatMessage] = useState('');
 
@@ -654,6 +656,23 @@ const DoctorExactDashboard = ({ onLogout }) => {
     setTimeout(() => setDoctorAptNotice(''), 4000);
   };
 
+  const downloadFeeSummary = () => {
+    const rows = [
+      ['Fee item', 'Amount (INR)'],
+      ['30-minute video consultation', consultationFee.toFixed(2)],
+      ['15-minute follow-up consultation', followUpFee.toFixed(2)],
+    ];
+    const csv = rows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `consultation-fees-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setPayoutDownloadNotice('Fee summary downloaded as CSV.');
+    window.setTimeout(() => setPayoutDownloadNotice(''), 3000);
+  };
+
   const loadAssignedReports = async (apt) => {
     if (!apt) return;
     setSelectedReportAppointment(apt);
@@ -771,9 +790,9 @@ const DoctorExactDashboard = ({ onLogout }) => {
         {/* Body Layout */}
         <div className="flex flex-1 min-h-0 overflow-hidden">
           {/* Left Menu Sidebar */}
-          <aside className="w-56 bg-white border-r border-slate-100 flex flex-col justify-between p-4 flex-shrink-0 h-full overflow-hidden">
+          <aside className="w-56 bg-teal-900 border-r border-teal-800 flex flex-col justify-between p-4 flex-shrink-0 h-full overflow-hidden">
             <div>
-              <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-2 px-3">Menu</p>
+              <p className="text-[10px] uppercase font-bold text-teal-300 tracking-wider mb-2 px-3">Menu</p>
               <nav className="space-y-1">
                 {navItems.map((item, idx) => {
                   const Icon = item.icon;
@@ -784,8 +803,8 @@ const DoctorExactDashboard = ({ onLogout }) => {
                       onClick={() => setActiveNav(item.name)}
                       className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                         isActive
-                          ? 'bg-[#008198] text-white shadow-xs font-bold'
-                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                          ? 'bg-teal-600 text-white shadow-md font-bold'
+                          : 'text-teal-200 hover:bg-teal-800/60 hover:text-white'
                       }`}
                     >
                       <div className="flex items-center space-x-3">
@@ -794,7 +813,7 @@ const DoctorExactDashboard = ({ onLogout }) => {
                       </div>
                       {item.badge && (
                         <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          isActive ? 'bg-white text-[#008198]' : 'bg-[#008198] text-white'
+                          isActive ? 'bg-white text-teal-800' : 'bg-teal-600 text-white'
                         }`}>
                           {item.badge}
                         </span>
@@ -977,7 +996,7 @@ const DoctorExactDashboard = ({ onLogout }) => {
                               <button 
                                 onClick={() => {
                                   loadAssignedReports(apt);
-                                  setActiveVideoCall(apt);
+                                  navigate(`/consultation/${apt.id}`);
                                 }}
                                 className="px-3 py-1.5 bg-[#008198] hover:bg-[#006e82] text-white rounded-lg text-xs font-bold flex items-center space-x-1 shadow-2xs transition-all active:scale-95"
                               >
@@ -1170,7 +1189,7 @@ const DoctorExactDashboard = ({ onLogout }) => {
                           <button 
                             onClick={() => {
                               loadAssignedReports(apt);
-                              setActiveVideoCall(apt);
+                              navigate(`/consultation/${apt.id}`);
                             }}
                             className="px-4 py-2 bg-[#008198] hover:bg-[#006e82] text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-md transition-all active:scale-95"
                           >
@@ -1538,12 +1557,13 @@ const DoctorExactDashboard = ({ onLogout }) => {
                       <span className="font-bold block">Bank of America (Checking •••• 9821)</span>
                       <p className="text-[11px] text-emerald-700">Next scheduled weekly payout: ₹2,840 on Monday, 9 Sept 2024</p>
                     </div>
-                    <button 
-                      onClick={() => alert('Payout statements downloaded!')}
+                    <button
+                      onClick={downloadFeeSummary}
                       className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all"
                     >
-                      Download Monthly Tax Invoices
+                      Download Fee Summary (CSV)
                     </button>
+                    {payoutDownloadNotice && <p role="status" className="text-[11px] font-semibold text-emerald-700">{payoutDownloadNotice}</p>}
                   </div>
                 </div>
               </div>
@@ -2277,133 +2297,6 @@ const DoctorExactDashboard = ({ onLogout }) => {
           </main>
         </div>
       </div>
-
-      {/* Interactive Video Call Modal when Doctor clicks "Join Video Call" */}
-      {activeVideoCall && (
-        <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 text-white rounded-3xl max-w-4xl w-full border border-slate-700 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-4 bg-slate-800 border-b border-slate-700 flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <span className="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
-                <div>
-                  <h3 className="text-sm font-bold">Live Consultation: {activeVideoCall.name}</h3>
-                  <p className="text-[11px] text-slate-400">HD WebRTC Video • End-to-End Encrypted</p>
-                </div>
-              </div>
-              <button 
-                onClick={() => setActiveVideoCall(null)}
-                className="p-1.5 rounded-full hover:bg-slate-700 text-slate-400 hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="flex-1 p-6 grid grid-cols-1 md:grid-cols-3 gap-4 min-h-[360px]">
-              {/* Video Screen Area */}
-              <div className="md:col-span-2 bg-slate-950 rounded-2xl border border-slate-800 relative flex items-center justify-center overflow-hidden">
-                <div className="text-center space-y-2">
-                  <div className="w-20 h-20 rounded-full bg-[#008198] text-white flex items-center justify-center font-bold text-2xl mx-auto shadow-lg animate-pulse">
-                    {activeVideoCall.initials}
-                  </div>
-                  <h4 className="text-base font-bold text-white">{activeVideoCall.name}</h4>
-                  <span className="text-xs text-emerald-400 block font-semibold">Video Connected (30 fps • 1080p)</span>
-                </div>
-
-                <div className="absolute bottom-4 right-4 w-28 h-20 bg-slate-800 border-2 border-teal-500 rounded-xl overflow-hidden flex items-center justify-center shadow-lg">
-                  <span className="text-[10px] text-teal-300 font-bold">Doctor (You)</span>
-                </div>
-              </div>
-
-              {/* Consultation Notes & Patient Medical Reports Sidebar */}
-              <div className="bg-slate-800/80 p-4 rounded-2xl border border-slate-700 flex flex-col justify-between space-y-3">
-                <div className="space-y-3">
-                  <div>
-                    <h4 className="text-xs font-bold text-teal-300 mb-2">Clinical Scratchpad</h4>
-                    <textarea 
-                      rows={5}
-                      placeholder="Type clinical observations, symptoms, diagnosis notes..."
-                      defaultValue={`Patient: ${activeVideoCall.name}\nChief Complaint: Routine follow-up\nBP: 122/78 mmHg\nNotes: Patient reports feeling well. Adhering to medication.`}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-teal-500 resize-none"
-                    />
-                  </div>
-
-                  {/* Assigned Patient Medical Reports inside Video Consultation */}
-                  <div className="pt-2 border-t border-slate-700/80 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-[11px] font-bold text-teal-300 uppercase tracking-wider">
-                        Patient Medical Reports ({assignedPatientReports.length})
-                      </h4>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveVideoCall(null);
-                          setActiveNav('Patient Medical Reports');
-                        }}
-                        className="text-[10px] font-bold text-sky-300 hover:underline"
-                      >
-                        Open Full View →
-                      </button>
-                    </div>
-                    {assignedPatientReports.length === 0 ? (
-                      <p className="text-[11px] text-slate-400 italic">No reports uploaded by this patient.</p>
-                    ) : (
-                      <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
-                        {assignedPatientReports.map((rep) => (
-                          <div key={rep.id} className="p-2 rounded-xl bg-slate-900/90 border border-slate-700 flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="text-[11px] font-bold text-white truncate">{rep.title}</p>
-                              <p className="text-[10px] text-slate-400 truncate">
-                                {rep.record_type} • {rep.report_date || (rep.created_at || '').slice(0, 10)}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveVideoCall(null);
-                                setActiveNav('Patient Medical Reports');
-                              }}
-                              className="px-2 py-1 bg-teal-700 hover:bg-teal-600 text-white rounded-lg text-[10px] font-bold flex-shrink-0"
-                            >
-                              Preview
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <button 
-                  onClick={() => {
-                    alert('Consultation notes saved to patient medical record!');
-                    setActiveVideoCall(null);
-                  }}
-                  className="w-full py-2 bg-[#008198] hover:bg-[#006e82] text-white rounded-xl text-xs font-bold shadow-md"
-                >
-                  Save & Complete Consult
-                </button>
-              </div>
-            </div>
-
-            {/* Video Controls Footer */}
-            <div className="p-4 bg-slate-800 border-t border-slate-700 flex items-center justify-center space-x-4">
-              <button className="p-3 rounded-full bg-slate-700 hover:bg-slate-600 text-white">
-                <Mic className="w-5 h-5" />
-              </button>
-              <button className="p-3 rounded-full bg-slate-700 hover:bg-slate-600 text-white">
-                <Video className="w-5 h-5" />
-              </button>
-              <button 
-                onClick={() => setActiveVideoCall(null)}
-                className="px-6 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center space-x-1.5 shadow-lg"
-              >
-                <Phone className="w-4 h-4 rotate-[135deg]" />
-                <span>End Call</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Interactive Write Prescription Modal (opened from Patients tab) */}
       {showRxModal && (

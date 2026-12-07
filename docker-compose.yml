@@ -42,6 +42,9 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres123@db:5432/telemedicine_db
       REDIS_URL: redis://redis:6379/0
+      TURN_URLS: ${TURN_URLS:-}
+      TURN_USERNAME: ${TURN_USERNAME:-}
+      TURN_CREDENTIAL: ${TURN_CREDENTIAL:-}
       SECRET_KEY: ${SECRET_KEY:-supersecret_telemedicine_jwt_key_2026}
       ACCESS_TOKEN_EXPIRE_MINUTES: 60
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-rzp_test_telemed123}

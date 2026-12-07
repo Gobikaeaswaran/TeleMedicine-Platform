@@ -20,7 +20,7 @@ const Sidebar = ({ activeRole = "patient" }) => {
     { to: "/patient/find-doctors", label: getBilingual("findDoctor"), icon: Stethoscope },
     { to: "/patient/prescriptions", label: getBilingual("myPrescriptions"), icon: FileText },
     { to: "/patient/records", label: getBilingual("healthRecords"), icon: FileCheck2 },
-    { to: "/patient/dashboard", label: "My Profile", icon: User },
+    { to: "/patient/dashboard", state: { section: 'Profile' }, label: "My Profile", icon: User },
   ];
 
   const doctorNav = [
@@ -76,6 +76,7 @@ const Sidebar = ({ activeRole = "patient" }) => {
               <NavLink
                 key={idx}
                 to={item.to}
+                state={item.state}
                 className={({ isActive }) =>
                   `flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                     isActive
@@ -101,8 +102,8 @@ const Sidebar = ({ activeRole = "patient" }) => {
               <span className="text-xs font-bold">{t('upgradeTitle')}</span>
             </div>
             <p className="text-[11px] text-teal-200 mt-1">{t('upgradeSubtitle')}</p>
-            <button className="mt-2 w-full py-1.5 bg-white text-teal-900 rounded-xl text-xs font-bold hover:bg-teal-50 transition-all shadow-sm">
-              {t('upgradeBtn')}
+            <button onClick={() => navigate('/patient/find-doctors')} className="mt-2 w-full py-1.5 bg-white text-teal-900 rounded-xl text-xs font-bold hover:bg-teal-50 transition-all shadow-sm">
+              Explore care options
             </button>
           </div>
         )}
@@ -114,7 +115,7 @@ const Sidebar = ({ activeRole = "patient" }) => {
               <span className="text-xs font-bold">AI Clinical Assistant</span>
             </div>
             <p className="text-[11px] text-teal-200 mt-1">Get instant patient insights powered by AI</p>
-            <button className="mt-2 w-full py-1.5 bg-teal-600 text-white rounded-xl text-xs font-bold hover:bg-teal-500 transition-all shadow-sm">
+            <button onClick={() => navigate('/doctor/dashboard')} className="mt-2 w-full py-1.5 bg-teal-600 text-white rounded-xl text-xs font-bold hover:bg-teal-500 transition-all shadow-sm">
               Open AI Copilot
             </button>
           </div>

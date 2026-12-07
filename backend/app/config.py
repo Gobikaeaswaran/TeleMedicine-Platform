@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     
     # Redis
     REDIS_URL: Optional[str] = os.getenv("REDIS_URL", None)
+    TURN_URLS: Optional[str] = os.getenv("TURN_URLS", None)
+    TURN_USERNAME: Optional[str] = os.getenv("TURN_USERNAME", None)
+    TURN_CREDENTIAL: Optional[str] = os.getenv("TURN_CREDENTIAL", None)
     
     # Razorpay
     RAZORPAY_KEY_ID: str = os.getenv("RAZORPAY_KEY_ID", "rzp_test_telemed123")

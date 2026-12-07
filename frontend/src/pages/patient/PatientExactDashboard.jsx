@@ -39,12 +39,17 @@ const PatientExactDashboard = ({ onLogout }) => {
   
   // Navigation State - synced with location if available
   const [activeNav, setActiveNav] = useState(() => {
+    if (location.state?.section === 'Profile') return 'Profile';
     if (location.pathname.includes('/appointments')) return 'Appointments';
     if (location.pathname.includes('/find-doctors')) return 'Find Doctor';
     if (location.pathname.includes('/prescriptions')) return 'My Prescriptions';
     if (location.pathname.includes('/records')) return 'Health Records';
     return 'Dashboard';
   });
+
+  useEffect(() => {
+    if (location.state?.section === 'Profile') setActiveNav('Profile');
+  }, [location.key, location.state]);
 
   const [appointmentsFilter, setAppointmentsFilter] = useState('upcoming');
   const [chatbotOpen, setChatbotOpen] = useState(false);
